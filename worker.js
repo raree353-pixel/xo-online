@@ -9,7 +9,7 @@ function result(b) {
   return b.every(Boolean) ? { winner: 'draw', line: [] } : null;
 }
 
-export class Lobby {
+export class Lobby2 {
   constructor(ctx, env) {
     this.ctx = ctx;
     this.players = new Map(); // id -> {ws, id, name, flag, game}

@@ -9,8 +9,13 @@ fallthrough = true
 
 [[durable_objects.bindings]]
 name = "LOBBY"
-class_name = "Lobby"
+class_name = "Lobby2"
 
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Lobby"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Lobby2"]
+deleted_classes = ["Lobby"]
