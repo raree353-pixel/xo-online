@@ -88,7 +88,7 @@ label{display:block;margin-bottom:12px;color:var(--mut);font-size:14px}
 const COUNTRIES={SA:'السعودية',AE:'الإمارات',KW:'الكويت',QA:'قطر',BH:'البحرين',OM:'عُمان',YE:'اليمن',IQ:'العراق',JO:'الأردن',LB:'لبنان',SY:'سوريا',PS:'فلسطين',EG:'مصر',SD:'السودان',LY:'ليبيا',TN:'تونس',DZ:'الجزائر',MA:'المغرب',TR:'تركيا',US:'أمريكا',GB:'بريطانيا',FR:'فرنسا',DE:'ألمانيا',IN:'الهند',PK:'باكستان'};
 const $=id=>document.getElementById(id);
 const flagImg=c=>{const i=document.createElement('img');i.className='flag';i.alt=c;i.src='https://flagcdn.com/w40/'+c.toLowerCase()+'.png';return i};
-let es,myId,mark,screen='home',started=false,state=null,searching=false;
+let ws,myId,mark,screen='home',started=false,state=null,searching=false,intentionalClose=false;
 
 const sel=$('country');
 for(const c in COUNTRIES){const o=document.createElement('option');o.value=c;o.textContent=COUNTRIES[c];sel.appendChild(o)}
@@ -97,14 +97,21 @@ sel.value=COUNTRIES[guess]?guess:'SA';
 try{$('name').value=localStorage.getItem('xo-name')||''}catch(e){}
 
 function show(s){screen=s;['home','wait','game'].forEach(x=>$(x).classList.toggle('hide',x!==s))}
-function post(m){m.id=myId;fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(m)}).catch(()=>{})}
+function post(m){if(ws&&ws.readyState===1)ws.send(JSON.stringify(m))}
 function sys(t){const d=document.createElement('div');d.className='msg sys';d.textContent=t;$('log').appendChild(d);$('log').scrollTop=1e9}
 
 function connect(){
   const q=new URLSearchParams({name:$('name').value.trim(),flag:sel.value});
-  es=new EventSource('/events?'+q);
-  es.onmessage=e=>handle(JSON.parse(e.data));
+  intentionalClose=false;
+  ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws?'+q);
+  ws.onmessage=e=>handle(JSON.parse(e.data));
+  ws.onclose=()=>{
+    if(intentionalClose)return;
+    if(screen==='game'){sys('انقطع الاتصال');$('status').textContent='انقطع الاتصال';showAgain();setBoardDisabled()}
+    else if(searching){searching=false;show('home')}
+  };
 }
+function closeWs(){intentionalClose=true;if(ws)ws.close();ws=null;myId=null}
 function handle(m){
   if(m.t==='hello'){
     const reconnect=!!myId;myId=m.id;
@@ -149,14 +156,16 @@ $('play').onclick=()=>{
   try{localStorage.setItem('xo-name',$('name').value.trim())}catch(e){}
   searching=true;show('wait');connect();
 };
-$('cancel').onclick=()=>{searching=false;post({t:'cancel'});if(es)es.close();myId=null;show('home')};
+$('cancel').onclick=()=>{searching=false;post({t:'cancel'});closeWs();show('home')};
 function searchNew(){
-  searching=true;post({t:'leave'});$('board').replaceChildren();$('log').innerHTML='';show('wait');post({t:'find'});
+  searching=true;$('board').replaceChildren();$('log').innerHTML='';show('wait');
+  if(ws&&ws.readyState===1){post({t:'leave'});post({t:'find'})}
+  else connect();
 }
 $('again').onclick=searchNew;
 $('search').onclick=searchNew;
 $('skip').onclick=()=>{
-  searching=false;post({t:'leave'});if(es)es.close();myId=null;$('board').replaceChildren();show('home');
+  searching=false;post({t:'leave'});closeWs();$('board').replaceChildren();show('home');
 };
 $('cform').onsubmit=e=>{e.preventDefault();const t=$('ctext').value.trim();if(t)post({t:'chat',text:t});$('ctext').value=''};
 </script>
