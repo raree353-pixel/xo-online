@@ -66,6 +66,10 @@ label{display:block;margin-bottom:12px;color:var(--mut);font-size:14px}
     </div>
     <div id="status"></div>
     <div id="board"></div>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button class="btn sec" id="skip" style="flex:1">تخطي القيم ⏭️</button>
+      <button class="btn" id="search" style="flex:1">ابحث عن لاعب 🔎</button>
+    </div>
     <button class="btn hide" id="again" style="margin-top:12px">لاعب جديد</button>
   </div>
   <div class="card">
@@ -146,8 +150,13 @@ $('play').onclick=()=>{
   searching=true;show('wait');connect();
 };
 $('cancel').onclick=()=>{searching=false;post({t:'cancel'});if(es)es.close();myId=null;show('home')};
-$('again').onclick=()=>{
-  searching=true;post({t:'leave'});$('board').replaceChildren();show('wait');post({t:'find'});
+function searchNew(){
+  searching=true;post({t:'leave'});$('board').replaceChildren();$('log').innerHTML='';show('wait');post({t:'find'});
+}
+$('again').onclick=searchNew;
+$('search').onclick=searchNew;
+$('skip').onclick=()=>{
+  searching=false;post({t:'leave'});if(es)es.close();myId=null;$('board').replaceChildren();show('home');
 };
 $('cform').onsubmit=e=>{e.preventDefault();const t=$('ctext').value.trim();if(t)post({t:'chat',text:t});$('ctext').value=''};
 </script>
