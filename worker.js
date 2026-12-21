@@ -89,6 +89,11 @@ export class Lobby {
 
   async fetch(request) {
     const url = new URL(request.url);
+    if (url.pathname === '/visit') {
+      const visits = ((await this.ctx.storage.get('visits')) || 0) + 1;
+      await this.ctx.storage.put('visits', visits);
+      return Response.json({ visits, online: this.players.size });
+    }
     if (request.headers.get('Upgrade') !== 'websocket') {
       return new Response('Expected WebSocket', { status: 426 });
     }
@@ -119,7 +124,7 @@ export class Lobby {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname === '/ws') {
+    if (url.pathname === '/ws' || url.pathname === '/visit') {
       const stub = env.LOBBY.get(env.LOBBY.idFromName('lobby'));
       return stub.fetch(request);
     }
