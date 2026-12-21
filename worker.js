@@ -40,7 +40,7 @@ export class Lobby {
   match() {
     while (this.queue.length >= 2) {
       const a = this.queue.shift(), b = this.queue.shift();
-      const g = { board: Array(9).fill(''), turn: 'X', over: null, players: [a, b], marks: new Map([[a, 'X'], [b, 'O']]) };
+      const g = { board: Array(9).fill(''), turn: 'X', over: null, players: [a, b], marks: new Map([[a, 'X'], [b, 'O']]), rematch: new Set() };
       a.game = b.game = g;
       this.send(a, { t: 'match', you: 'X', opp: { name: b.name, flag: b.flag } });
       this.send(b, { t: 'match', you: 'O', opp: { name: a.name, flag: a.flag } });
@@ -67,6 +67,19 @@ export class Lobby {
       g.over = result(g.board);
       g.turn = mark === 'X' ? 'O' : 'X';
       this.pushState(g);
+    } else if (m.t === 'rematch' && p.game) {
+      const g = p.game;
+      g.rematch.add(p);
+      if (g.rematch.size >= 2) {
+        g.rematch.clear();
+        g.board = Array(9).fill('');
+        g.over = null;
+        g.turn = 'X';
+        g.players.forEach(o => this.send(o, { t: 'rematch' }));
+        this.pushState(g);
+      } else {
+        g.players.forEach(o => { if (o !== p) this.send(o, { t: 'rematchReq' }); });
+      }
     } else if (m.t === 'chat' && p.game) {
       const text = String(m.text || '').trim().slice(0, 200);
       if (!text) return;
